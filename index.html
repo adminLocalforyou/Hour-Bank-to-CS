@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hour Bank</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0e0f11; --surface:#16181d; --surface2:#1e2028; --border:#2a2d35;
+    --accent:#00e5b0; --accent2:#ff6b35; --warn:#ffd166; --danger:#ff4455;
+    --text:#e8eaf0; --muted:#6b7280; --green:#22c55e;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'IBM Plex Sans Thai',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+  header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:100;}
+  .logo{font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;color:var(--accent);letter-spacing:.05em;}
+  .logo span{color:var(--muted);}
+  .user-select{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:6px;font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;cursor:pointer;}
+
+  nav{display:flex;border-bottom:1px solid var(--border);background:var(--surface);padding:0 24px;overflow-x:auto;}
+  nav button{background:none;border:none;color:var(--muted);padding:12px 18px;font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .15s;}
+  nav button.active{color:var(--accent);border-bottom-color:var(--accent);}
+  nav button:hover:not(.active){color:var(--text);}
+
+  main{padding:24px;max-width:960px;margin:0 auto;}
+  .page{display:none;} .page.active{display:block;}
+
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;}
+  .stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;font-family:'IBM Plex Mono',monospace;}
+  .stat-value{font-family:'IBM Plex Mono',monospace;font-size:28px;font-weight:500;color:var(--accent);}
+  .stat-value.warn{color:var(--warn);} .stat-value.ok{color:var(--green);}
+  .stat-sub{font-size:11px;color:var(--muted);margin-top:4px;}
+
+  .section-title{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-bottom:12px;}
+
+  .form-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:20px;}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+  .form-row.tri{grid-template-columns:1fr 1fr 2fr;}
+  .form-row.full{grid-template-columns:1fr;}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-family:'IBM Plex Mono',monospace;}
+  input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:6px;font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;transition:border-color .15s;}
+  input:focus,select:focus{outline:none;border-color:var(--accent);}
+
+  /* Member checkboxes */
+  .member-checks{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;}
+  .member-check-item{display:flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;cursor:pointer;transition:all .15s;user-select:none;}
+  .member-check-item:hover{border-color:var(--accent);}
+  .member-check-item.selected{border-color:var(--accent);background:rgba(0,229,176,.08);}
+  .member-check-item input[type=checkbox]{display:none;}
+  .check-dot{width:14px;height:14px;border-radius:4px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;transition:all .15s;}
+  .member-check-item.selected .check-dot{background:var(--accent);border-color:var(--accent);}
+  .check-dot::after{content:'✓';font-size:9px;color:#000;display:none;}
+  .member-check-item.selected .check-dot::after{display:block;}
+  .check-all-btn{font-size:11px;color:var(--accent);background:none;border:none;cursor:pointer;font-family:'IBM Plex Mono',monospace;padding:0;text-decoration:underline;}
+
+  .btn{padding:9px 18px;border-radius:6px;border:none;font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;}
+  .btn-primary{background:var(--accent);color:#000;} .btn-primary:hover{opacity:.85;}
+  .btn-use{background:var(--accent2);color:#fff;} .btn-use:hover{opacity:.85;}
+
+  .table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:20px;}
+  table{width:100%;border-collapse:collapse;}
+  th{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:10px 14px;text-align:left;background:var(--surface2);border-bottom:1px solid var(--border);}
+  td{padding:11px 14px;font-size:13px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;} tr:hover td{background:rgba(255,255,255,.02);}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .empty{text-align:center;padding:36px;color:var(--muted);font-size:13px;}
+
+  .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-family:'IBM Plex Mono',monospace;}
+  .badge-earn{background:rgba(0,229,176,.12);color:var(--accent);border:1px solid rgba(0,229,176,.3);}
+  .badge-use{background:rgba(255,107,53,.12);color:var(--accent2);border:1px solid rgba(255,107,53,.3);}
+
+  .balance-bar{height:5px;background:var(--border);border-radius:3px;overflow:hidden;width:80px;}
+  .balance-fill{height:100%;background:var(--accent);border-radius:3px;}
+
+  #toast{position:fixed;bottom:24px;right:24px;background:var(--surface2);border:1px solid var(--accent);color:var(--accent);padding:12px 18px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .3s;z-index:999;pointer-events:none;font-family:'IBM Plex Mono',monospace;}
+  #toast.show{opacity:1;} #toast.error{border-color:var(--danger);color:var(--danger);}
+
+  /* CONFIRM MODAL */
+  #confirmOverlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+  #confirmOverlay.show{display:flex;}
+  #confirmBox{
+    background:var(--surface);border:1px solid var(--border);border-radius:16px;
+    width:min(420px,94vw);overflow:hidden;
+    box-shadow:0 32px 80px rgba(0,0,0,.6);
+  }
+  .confirm-header{
+    background:var(--surface2);border-bottom:1px solid var(--border);
+    padding:16px 20px;display:flex;align-items:center;gap:10px;
+  }
+  .confirm-header-icon{font-size:18px;}
+  .confirm-header-title{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;}
+  .confirm-body{padding:24px 20px;}
+  .confirm-receipt{
+    background:var(--bg);border:1px solid var(--border);border-radius:10px;
+    padding:20px;margin-bottom:20px;
+  }
+  .confirm-receipt-row{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--border);}
+  .confirm-receipt-row:last-child{border-bottom:none;}
+  .confirm-receipt-row.total{padding-top:12px;margin-top:4px;border-top:1px solid var(--border);}
+  .receipt-label{font-size:12px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+  .receipt-value{font-size:13px;font-family:'IBM Plex Mono',monospace;color:var(--text);}
+  .receipt-value.big{font-size:18px;font-weight:600;color:var(--accent2);}
+  .receipt-value.remain{font-size:18px;font-weight:600;color:var(--accent);}
+  .confirm-note{font-size:12px;color:var(--muted);margin-bottom:20px;line-height:1.6;}
+  .confirm-actions{display:flex;gap:10px;}
+  .confirm-actions .btn{flex:1;text-align:center;padding:11px;}
+  .btn-cancel{background:var(--surface2);color:var(--muted);border:1px solid var(--border);}
+  .btn-cancel:hover{color:var(--text);}
+
+  /* SUCCESS RECEIPT */
+  #successOverlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:600;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+  #successOverlay.show{display:flex;}
+  #successBox{
+    background:var(--surface);border:1px solid var(--accent);border-radius:16px;
+    width:min(420px,94vw);overflow:hidden;
+    box-shadow:0 0 60px rgba(0,229,176,.15), 0 32px 80px rgba(0,0,0,.6);
+  }
+  .success-header{
+    background:rgba(0,229,176,.08);border-bottom:1px solid rgba(0,229,176,.2);
+    padding:20px;text-align:center;
+  }
+  .success-checkmark{font-size:36px;display:block;margin-bottom:6px;}
+  .success-title{font-family:'IBM Plex Mono',monospace;font-size:14px;color:var(--accent);letter-spacing:.06em;}
+  .success-body{padding:24px 20px;}
+  .success-receipt{
+    background:var(--bg);border:1px solid var(--border);border-radius:10px;
+    padding:20px;margin-bottom:16px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .sr-title{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:14px;text-align:center;}
+  .sr-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--border);font-size:12px;}
+  .sr-row:last-child{border-bottom:none;}
+  .sr-key{color:var(--muted);}
+  .sr-val{color:var(--text);}
+  .sr-val.accent{color:var(--accent);}
+  .sr-val.accent2{color:var(--accent2);}
+  .sr-divider{border:none;border-top:1px solid var(--border);margin:10px 0;}
+  .sr-balance-row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;}
+  .sr-balance-label{font-size:11px;color:var(--muted);}
+  .sr-balance-value{font-size:22px;font-weight:600;color:var(--accent);}
+  .success-hint{font-size:12px;color:var(--muted);text-align:center;line-height:1.7;margin-bottom:16px;padding:10px 14px;background:rgba(255,209,102,.06);border:1px solid rgba(255,209,102,.15);border-radius:8px;}
+  .success-hint strong{color:var(--warn);}
+  .btn-close-success{width:100%;padding:11px;background:var(--accent);color:#000;font-weight:600;border:none;border-radius:8px;font-family:'IBM Plex Sans Thai',sans-serif;font-size:14px;cursor:pointer;}
+  .btn-close-success:hover{opacity:.85;}
+
+
+  /* LOGIN OVERLAY */
+  #loginOverlay{position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;align-items:center;justify-content:center;}
+  #loginBox{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:min(360px,92vw);padding:32px 28px;text-align:center;}
+  .login-logo{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:500;color:var(--accent);letter-spacing:.05em;margin-bottom:4px;}
+  .login-logo span{color:var(--muted);}
+  .login-sub{font-size:12px;color:var(--muted);margin-bottom:28px;font-family:'IBM Plex Mono',monospace;}
+  .login-label{text-align:left;font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-bottom:6px;display:block;}
+  .login-input{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:11px 14px;border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:16px;letter-spacing:.15em;text-align:center;margin-bottom:16px;transition:border-color .15s;}
+  .login-input:focus{outline:none;border-color:var(--accent);}
+  .login-btn{width:100%;padding:12px;background:var(--accent);color:#000;border:none;border-radius:8px;font-family:'IBM Plex Sans Thai',sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:12px;}
+  .login-btn:hover{opacity:.85;}
+  .login-err{font-size:12px;color:var(--danger);min-height:18px;margin-bottom:8px;font-family:'IBM Plex Mono',monospace;}
+  .forgot-btn{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;font-family:'IBM Plex Sans Thai',sans-serif;text-decoration:underline;padding:0;}
+  .forgot-btn:hover{color:var(--text);}
+  #hintBox{margin-top:16px;padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;display:none;text-align:center;}
+  .hint-icon{font-size:32px;margin-bottom:8px;}
+  .hint-text{font-size:12px;color:var(--muted);line-height:1.7;}
+
+  
+  @media(max-width:600px){main{padding:16px;}.form-row,.form-row.tri{grid-template-columns:1fr;}.stat-grid{grid-template-columns:1fr 1fr;}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<header>
+  <div class="logo">HOUR<span>//</span>BANK</div>
+  <select class="user-select" id="userSelect" onchange="switchUser()">
+    <option value="__placeholder__" disabled selected>— เลือกชื่อ —</option>
+    <option value="__admin__">👑 Admin</option>
+    <option value="Sai">Sai</option>
+    <option value="Pookkie">Pookkie</option>
+    <option value="Peipei">Peipei</option>
+    <option value="Pume">Pume</option>
+    <option value="Namva">Namva</option>
+    <option value="Nick">Nick</option>
+    <option value="Aim">Aim</option>
+    <option value="Noey">Noey</option>
+    <option value="Ton">Ton</option>
+  </select>
+</header>
+
+<nav id="mainNav">
+  <!-- filled by switchUser -->
+</nav>
+
+<div id="mainContent" style="display:none"><main>
+
+<!-- ADMIN: บันทึกชั่วโมง -->
+<div class="page" id="page-admin-add">
+  <div class="form-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <p class="section-title" style="margin:0">บันทึกชั่วโมงให้ทีม</p>
+      <button onclick="openChangePwd()" style="font-size:11px;color:var(--accent);background:none;border:1px solid rgba(0,229,176,.3);padding:5px 10px;border-radius:6px;font-family:'IBM Plex Mono',monospace;cursor:pointer;" onmouseover="this.style.background='rgba(0,229,176,.1)'" onmouseout="this.style.background='none'">🔑 เปลี่ยนรหัส</button>
+    </div>
+
+    <div class="form-row tri">
+      <div>
+        <label>วันที่ทำงาน</label>
+        <input type="date" id="aEarnDate">
+      </div>
+      <div>
+        <label>ชั่วโมง</label>
+        <input type="number" id="aEarnHours" min="0" max="23" step="1" placeholder="0" style="margin-bottom:6px">
+        <label>นาที (0–59)</label>
+        <input type="number" id="aEarnMins" min="0" max="59" step="1" placeholder="0" value="0">
+      </div>
+      <div>
+        <label>ประเภท</label>
+        <select id="aEarnType">
+          <option value="OT">OT — ทำงานเกินเวลา</option>
+          <option value="วันหยุด">วันหยุด — เข้าประชุม/ทำงาน</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row full">
+      <div>
+        <label>หมายเหตุ / รายละเอียด</label>
+        <input type="text" id="aEarnNote" placeholder="เช่น ประชุมวันเสาร์กับ client XYZ">
+      </div>
+    </div>
+
+    <div style="margin-bottom:16px">
+      <label style="margin-bottom:8px">Apply ให้ใคร <button class="check-all-btn" onclick="toggleAllMembers()">เลือกทั้งหมด</button></label>
+      <div class="member-checks" id="memberChecks"></div>
+    </div>
+
+    <button class="btn btn-primary" onclick="adminAddHours()">+ บันทึกชั่วโมงให้ที่เลือก</button>
+  </div>
+
+  <p class="section-title">ยอดคงเหลือทีม</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ชื่อ</th><th>สะสมรวม</th><th>ใช้ไปแล้ว</th><th>คงเหลือ</th><th></th></tr></thead>
+      <tbody id="teamBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ADMIN: Audit Log -->
+<div class="page" id="page-admin-log">
+  <p class="section-title">Audit Log — ทุก Transaction (ลบไม่ได้)</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>วันที่บันทึก</th><th>ชื่อ</th><th>ประเภทคำขอ</th><th>ประเภท</th><th>วันที่เกิดขึ้น</th><th>ชม.</th><th>หมายเหตุ</th></tr></thead>
+      <tbody id="auditBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MEMBER: Dashboard -->
+<div class="page" id="page-dashboard">
+  <div class="stat-grid" id="myStats"></div>
+  <p class="section-title">รายการล่าสุด</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>วันที่บันทึก</th><th>วันที่เกิดขึ้น</th><th>ประเภท</th><th>ชม.</th><th>หมายเหตุ</th></tr></thead>
+      <tbody id="recentBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MEMBER: ใช้ชั่วโมง -->
+<div class="page" id="page-use">
+  <div class="form-card">
+    <p class="section-title" style="margin-bottom:16px">ใช้ชั่วโมงสะสม</p>
+    <div id="useBalanceHint" style="margin-bottom:14px;padding:10px 14px;background:var(--surface2);border-radius:6px;font-size:13px;font-family:'IBM Plex Mono',monospace;"></div>
+    <div class="form-row">
+      <div>
+        <label>วันที่ต้องการใช้</label>
+        <input type="date" id="useDate">
+      </div>
+      <div>
+        <label>ชั่วโมง</label>
+        <input type="number" id="useHours" min="0" max="23" step="1" placeholder="0" style="margin-bottom:6px">
+        <label>นาที (0–59)</label>
+        <input type="number" id="useMins" min="0" max="59" step="1" placeholder="0" value="0">
+      </div>
+    </div>
+    <div class="form-row full">
+      <div>
+        <label>หมายเหตุ</label>
+        <input type="text" id="useNote" placeholder="เช่น ออกก่อน 4 ชม. วันศุกร์นี้">
+      </div>
+    </div>
+    <button class="btn btn-use" onclick="submitUse()">− ใช้ชั่วโมง</button>
+  </div>
+  <p class="section-title">ประวัติการใช้</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>วันที่บันทึก</th><th>วันที่ใช้</th><th>ชม.</th><th>หมายเหตุ</th></tr></thead>
+      <tbody id="useListBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MEMBER: ประวัติ -->
+<div class="page" id="page-history">
+  <p class="section-title">ประวัติทั้งหมดของฉัน</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>วันที่บันทึก</th><th>วันที่เกิดขึ้น</th><th>ประเภท</th><th>ชม.</th><th>หมายเหตุ</th></tr></thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+  </div>
+</div>
+
+</main></div>
+<div id="toast"></div>
+
+<!-- WELCOME SCREEN -->
+<div id="welcomeScreen" style="position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;align-items:center;justify-content:center;">
+  <div style="text-align:center;padding:40px 24px;max-width:780px;width:100%;">
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:42px;font-weight:500;color:var(--accent);letter-spacing:.05em;margin-bottom:8px;">HOUR<span style="color:var(--muted)">//</span>BANK</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:48px;font-family:'IBM Plex Mono',monospace;letter-spacing:.08em;">ระบบสะสมชั่วโมงทีม</div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:40px 36px;">
+      <div style="font-size:16px;color:var(--muted);margin-bottom:28px;font-family:'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;">กรุณาเลือกชื่อของคุณ</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:8px;" id="memberBtns"></div>
+    </div>
+    <div style="margin-top:20px;font-size:12px;color:var(--muted);">Admin? เลือกจาก dropdown ด้านบนขวา</div>
+  </div>
+</div>
+
+
+<!-- LOGIN OVERLAY -->
+<div id="loginOverlay" style="display:none;">
+  <div id="loginBox">
+    <div class="login-logo">HOUR<span>//</span>BANK</div>
+    <div class="login-sub">🔒 Admin — เพิ่มชั่วโมงให้ทีม</div>
+    <label class="login-label">รหัสผ่าน Admin</label>
+    <input type="password" class="login-input" id="adminPwd" placeholder="••••••••••••" maxlength="20" onkeydown="if(event.key==='Enter')tryLogin()">
+    <div class="login-err" id="loginErr"></div>
+    <button class="login-btn" onclick="tryLogin()">ปลดล็อก →</button>
+    <button class="forgot-btn" onclick="toggleHint()">🤔 ลืมรหัส?</button>
+    <div id="hintBox">
+      <div class="hint-icon">📱</div>
+      <div class="hint-text">รหัสผ่านคือ<br><strong style="color:var(--text)">เบอร์โทรศัพท์ของ Admin</strong><br><span style="color:var(--muted);font-size:11px">(ไม่มีขีด ไม่มีช่องว่าง)</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div id="confirmOverlay" style="position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;width:min(420px,94vw);overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.6);">
+    <div style="background:var(--surface2);border-bottom:1px solid var(--border);padding:16px 20px;display:flex;align-items:center;gap:10px;">
+      <span style="font-size:18px">🏦</span>
+      <span style="font-family:IBM Plex Mono,monospace;font-size:13px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;">ยืนยันการใช้ชั่วโมง</span>
+    </div>
+    <div style="padding:24px 20px;">
+      <div id="cfmReceipt" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px;font-family:IBM Plex Mono,monospace;font-size:13px;"></div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:18px;line-height:1.7;padding:10px 14px;background:rgba(255,209,102,.06);border:1px solid rgba(255,209,102,.15);border-radius:8px;">หลังกด ยืนยัน กรุณา <strong style="color:var(--warn)">แคปหน้าจอ</strong> และส่งในกลุ่มทีมด้วยนะ</p>
+      <div style="display:flex;gap:10px;">
+        <button onclick="closeConfirm()" style="flex:1;padding:11px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-family:IBM Plex Sans Thai,sans-serif;font-size:13px;">ยกเลิก</button>
+        <button onclick="confirmUse()" style="flex:1;padding:11px;background:var(--accent2);color:#fff;border:none;border-radius:8px;cursor:pointer;font-family:IBM Plex Sans Thai,sans-serif;font-size:14px;font-weight:600;">ยืนยัน →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS RECEIPT -->
+<div id="successOverlay" style="position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:600;display:none;align-items:center;justify-content:center;backdrop-filter:blur(6px);">
+  <div style="background:var(--surface);border:1px solid var(--accent);border-radius:16px;width:min(400px,94vw);overflow:hidden;box-shadow:0 0 60px rgba(0,229,176,.15),0 32px 80px rgba(0,0,0,.6);">
+    <div style="background:rgba(0,229,176,.08);border-bottom:1px solid rgba(0,229,176,.2);padding:24px 20px;text-align:center;">
+      <div style="font-size:40px;margin-bottom:6px;">✅</div>
+      <div style="font-family:IBM Plex Mono,monospace;font-size:13px;color:var(--accent);letter-spacing:.06em;">บันทึกสำเร็จ</div>
+    </div>
+    <div style="padding:24px 20px;">
+      <div id="srReceipt" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px;font-family:IBM Plex Mono,monospace;"></div>
+      <div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.8;margin-bottom:18px;padding:10px 14px;background:rgba(255,209,102,.06);border:1px solid rgba(255,209,102,.15);border-radius:8px;">📸 <strong style="color:var(--warn)">แคปหน้าจอนี้</strong> แล้วส่งในกลุ่มทีมด้วยนะ<br>เพื่อเป็นหลักฐานว่ากดใช้จริงแล้ว ✔</div>
+      <button onclick="closeSuccess()" style="width:100%;padding:12px;background:var(--accent);color:#000;border:none;border-radius:8px;font-family:IBM Plex Sans Thai,sans-serif;font-size:14px;font-weight:600;cursor:pointer;">รับทราบ ✓</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_MEMBERS = ['Sai','Pookkie','Peipei','Pume','Namva','Nick','Aim','Noey','Ton'];
+let MEMBERS = [...DEFAULT_MEMBERS];
+async function loadMembers(){
+  try {
+    const { data, error } = await supa.from('settings').select('value').eq('key','members').maybeSingle();
+    if(error){ console.error('loadMembers error:', JSON.stringify(error)); return; }
+    if(data) MEMBERS = JSON.parse(data.value);
+  } catch(e) {
+    console.error('loadMembers exception:', e.message);
+  }
+}
+async function saveMembers(){
+  await supa.from('settings').upsert({ key:'members', value: JSON.stringify(MEMBERS) });
+  buildMemberBtns();
+}
+
+function buildMemberBtns(){
+  const el = document.getElementById('memberBtns');
+  if(!el) return;
+  el.innerHTML = MEMBERS.map(m => `
+    <button onclick="pickMember('${m}')" style="padding:22px 16px;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:12px;font-family:'IBM Plex Sans Thai',sans-serif;font-size:17px;font-weight:500;cursor:pointer;transition:all .2s;letter-spacing:.02em;"
+      onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)';this.style.background='rgba(0,229,176,0.06)'"
+      onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text)';this.style.background='var(--surface2)'">${m}</button>
+  `).join('');
+}
+
+function pickMember(name){
+  currentUser = name;
+  document.getElementById('userSelect').value = name;
+  document.getElementById('welcomeScreen').style.display = 'none';
+  document.getElementById('mainContent').style.display = 'block';
+  buildNav();
+  document.querySelector('nav button').click();
+}
+let currentUser = '__admin__';
+
+// ===== SUPABASE =====
+const SUPABASE_URL = 'https://erjycytzozmvbtpgpsqd.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVyanljeXR6b3ptdmJ0cGdwc3FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3Nzg4NjYsImV4cCI6MjA5NTM1NDg2Nn0.mOSmeIl0lY7tpkD5kFQ41EleNOlU66MPCDKlH-_GWKw';
+const supa = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let db = { transactions: [] };
+
+async function loadDB(){
+  try {
+    const { data, error } = await supa.from('transactions').select('*').order('id', { ascending: true });
+    if(error){ 
+  
+      console.error('loadDB error detail:', JSON.stringify(error));
+      return; 
+    }
+    db.transactions = data || [];
+  } catch(e) {
+    document.getElementById('loadingText').textContent = '❌ Error: ' + e.message;
+    console.error('loadDB exception:', e.message);
+  }
+}
+
+async function saveTransaction(t){
+  const { data, error } = await supa.from('transactions').insert([t]).select().single();
+  if(error){ console.error('saveTransaction error', error); toast('บันทึกไม่สำเร็จ ลองใหม่', true); return null; }
+  db.transactions.push(data);
+  return data;
+}
+
+function subscribeRealtime(){
+  try {
+    supa.channel('hourbank-rt')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => {
+        loadDB().then(() => renderAll());
+      })
+      .subscribe((status) => {
+        console.log('Realtime status:', status);
+      });
+  } catch(e) {
+    console.log('Realtime not available, polling instead');
+    // fallback: poll every 10s
+    setInterval(async () => {
+      await loadDB();
+      renderAll();
+    }, 10000);
+  }
+}
+
+function today(){ return new Date().toISOString().split('T')[0]; }
+
+function toDecimalHours(h, m){ return Math.round((parseFloat(h||0) + parseFloat(m||0)/60) * 60) / 60; } // stored as rounded decimal
+function fmtHours(decimal){
+  if(!decimal || isNaN(decimal)) return '0 นาที';
+  const totalMins = Math.round(parseFloat(decimal) * 60);
+  const h = Math.floor(totalMins / 60);
+  const m = totalMins % 60;
+  if(h > 0 && m > 0) return `${h} ชม. ${m} นาที`;
+  if(h > 0) return `${h} ชม.`;
+  return `${m} นาที`;
+}
+function fmtDate(d){ if(!d) return '-'; const [y,m,day]=d.split('-'); return `${day}/${m}/${y}`; }
+
+function toast(msg,err=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='show'+(err?' error':'');
+  setTimeout(()=>t.className='',2500);
+}
+
+function getBalance(user){
+  const earned=db.transactions.filter(t=>t.username===user&&t.kind==='earn').reduce((s,t)=>s+t.hours,0);
+  const used  =db.transactions.filter(t=>t.username===user&&t.kind==='use' ).reduce((s,t)=>s+t.hours,0);
+  return {earned,used,balance:earned-used};
+}
+
+// ===== NAV =====
+const ADMIN_TABS = [
+  {id:'admin-add',  label:'+ บันทึกชั่วโมง'},
+  {id:'admin-log',  label:'📋 Audit Log'},
+  {id:'admin-members', label:'👥 จัดการสมาชิก'},
+];
+const MEMBER_TABS = [
+  {id:'dashboard', label:'ภาพรวม'},
+  {id:'use',       label:'− ใช้ชั่วโมง'},
+  {id:'history',   label:'ประวัติของฉัน'},
+];
+
+function buildNav(){
+  const isAdmin = currentUser==='__admin__';
+  const tabs = isAdmin ? ADMIN_TABS : MEMBER_TABS;
+  const nav = document.getElementById('mainNav');
+  nav.innerHTML = tabs.map((t,i)=>
+    `<button class="${i===0?'active':''}" onclick="goPage('${t.id}',this)">${t.label}</button>`
+  ).join('');
+}
+
+function goPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  const page=document.getElementById('page-'+id);
+  if(page) page.classList.add('active');
+  if(btn) btn.classList.add('active');
+  renderAll();
+}
+
+function switchUser(){
+  currentUser=document.getElementById('userSelect').value;
+  buildNav();
+  // activate first tab
+  const firstBtn=document.querySelector('nav button');
+  if(firstBtn) firstBtn.click();
+  else renderAll();
+}
+
+// ===== MEMBER CHECKBOXES =====
+function buildMemberChecks(){
+  const container=document.getElementById('memberChecks');
+  if(!container) return;
+  container.innerHTML = MEMBERS.map(m=>`
+    <label class="member-check-item selected" id="chk-wrap-${m}" onclick="toggleMember('${m}')">
+      <input type="checkbox" checked>
+      <div class="check-dot"></div>
+      <span style="font-size:13px">${m}</span>
+    </label>
+  `).join('');
+}
+
+function toggleMember(name){
+  const el=document.getElementById('chk-wrap-'+name);
+  if(!el) return;
+  const chk=el.querySelector('input');
+  chk.checked=!chk.checked;
+  el.classList.toggle('selected', chk.checked);
+}
+
+function toggleAllMembers(){
+  const items=document.querySelectorAll('.member-check-item');
+  const allSelected=[...items].every(i=>i.classList.contains('selected'));
+  items.forEach(i=>{
+    const chk=i.querySelector('input');
+    if(allSelected){ chk.checked=false; i.classList.remove('selected'); }
+    else { chk.checked=true; i.classList.add('selected'); }
+  });
+}
+
+function getSelectedMembers(){
+  return MEMBERS.filter(m=>{
+    const el=document.getElementById('chk-wrap-'+m);
+    return el && el.querySelector('input').checked;
+  });
+}
+
+
+// ===== MEMBER MANAGEMENT =====
+let _memberAction = null; // {type:'add'|'remove', data}
+
+function renderMemberList(){
+  const tbody = document.getElementById('memberListBody');
+  if(!tbody) return;
+  tbody.innerHTML = MEMBERS.map((m,i) => {
+    const b = getBalance(m);
+    return `<tr>
+      <td class="mono" style="color:var(--muted)">${i+1}</td>
+      <td style="font-weight:500">${m}</td>
+      <td class="mono" style="color:var(--accent)">${fmtHours(b.balance)}</td>
+      <td><button onclick="removeMemberPrompt('${m}')" style="padding:5px 12px;background:transparent;color:var(--danger);border:1px solid rgba(255,68,85,.4);border-radius:6px;font-size:12px;cursor:pointer;font-family:'IBM Plex Sans Thai',sans-serif;" onmouseover="this.style.background='var(--danger)';this.style.color='#fff'" onmouseout="this.style.background='transparent';this.style.color='var(--danger)'">ลบ</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function addMemberPrompt(){
+  const name = document.getElementById('newMemberName').value.trim();
+  if(!name){ toast('ใส่ชื่อสมาชิกก่อนนะ', true); return; }
+  if(MEMBERS.includes(name)){ toast('มีชื่อนี้อยู่แล้ว', true); return; }
+  _memberAction = { type:'add', data: name };
+  showMemberActionModal(`➕ เพิ่ม "${name}" เข้าทีม`, `ใส่รหัส Admin เพื่อเพิ่มสมาชิกใหม่`);
+}
+
+function removeMemberPrompt(name){
+  const b = getBalance(name);
+  _memberAction = { type:'remove', data: name };
+  showMemberActionModal(`🗑 ลบ "${name}" ออกจากทีม`, `ยอดคงเหลือของ ${name}: ${fmtHours(b.balance)}\nใส่รหัส Admin เพื่อยืนยัน`);
+}
+
+function showMemberActionModal(title, desc){
+  document.getElementById('memberActionTitle').textContent = title;
+  document.getElementById('memberActionDesc').textContent = desc;
+  document.getElementById('memberActionPwd').value = '';
+  document.getElementById('memberActionErr').textContent = '';
+  document.getElementById('memberActionOverlay').style.display = 'flex';
+  setTimeout(()=>document.getElementById('memberActionPwd').focus(), 100);
+}
+
+function closeMemberAction(){
+  document.getElementById('memberActionOverlay').style.display = 'none';
+  _memberAction = null;
+}
+
+async function confirmMemberAction(){
+  const val = document.getElementById('memberActionPwd').value;
+  if(val !== ADMIN_PWD_CURRENT){
+    document.getElementById('memberActionErr').textContent = 'รหัสไม่ถูกต้อง';
+    document.getElementById('memberActionPwd').value = '';
+    document.getElementById('memberActionPwd').focus();
+    return;
+  }
+  if(_memberAction.type === 'add'){
+    MEMBERS.push(_memberAction.data);
+    saveMembers();
+    buildMemberBtns();
+    document.getElementById('newMemberName').value = '';
+    toast(`✓ เพิ่ม ${_memberAction.data} แล้ว`);
+    // Update member checkboxes in admin-add
+    buildMemberChecks();
+  } else if(_memberAction.type === 'remove'){
+    MEMBERS = MEMBERS.filter(m => m !== _memberAction.data);
+    saveMembers();
+    buildMemberBtns();
+    toast(`ลบ ${_memberAction.data} ออกแล้ว`);
+    buildMemberChecks();
+  }
+  closeMemberAction();
+  renderMemberList();
+  renderAll();
+}
+
+// ===== CHANGE PASSWORD =====
+let ADMIN_PWD_CURRENT = '@#Aa09072541';
+// override the hardcoded const — use variable
+function getAdminPwd(){ return ADMIN_PWD_CURRENT; }
+
+function openChangePwd(){
+  document.getElementById('cpOld').value='';
+  document.getElementById('cpNew').value='';
+  document.getElementById('cpConfirm').value='';
+  document.getElementById('cpErr').textContent='';
+  document.getElementById('changePwdOverlay').style.display='flex';
+  setTimeout(()=>document.getElementById('cpOld').focus(),100);
+}
+function closeChangePwd(){
+  document.getElementById('changePwdOverlay').style.display='none';
+}
+async function doChangePwd(){
+  const old = document.getElementById('cpOld').value;
+  const nw  = document.getElementById('cpNew').value;
+  const cf  = document.getElementById('cpConfirm').value;
+  if(old !== ADMIN_PWD_CURRENT){ document.getElementById('cpErr').textContent='รหัสปัจจุบันไม่ถูกต้อง'; return; }
+  if(nw.length < 6){ document.getElementById('cpErr').textContent='รหัสใหม่ต้องมีอย่างน้อย 6 ตัว'; return; }
+  if(nw !== cf){ document.getElementById('cpErr').textContent='รหัสใหม่ไม่ตรงกัน'; return; }
+  ADMIN_PWD_CURRENT = nw;
+  await supa.from('settings').upsert({ key:'admin_pwd', value: nw });
+  closeChangePwd();
+  toast('✓ เปลี่ยนรหัสสำเร็จ');
+}
+
+// ===== RENDER =====
+function renderAll(){
+  if(currentUser==='__admin__'){
+    renderMemberList();
+    buildMemberChecks();
+    renderTeam();
+    renderAudit();
+    setDefault('aEarnDate');
+  } else {
+    renderDashboard();
+    renderUseList();
+    renderHistory();
+    renderBalanceHint();
+    setDefault('useDate');
+  }
+}
+
+function setDefault(id){
+  const el=document.getElementById(id);
+  if(el&&!el.value) el.value=today();
+}
+
+function renderTeam(){
+  const tbody=document.getElementById('teamBody');
+  if(!tbody) return;
+  tbody.innerHTML=MEMBERS.map(m=>{
+    const b=getBalance(m);
+    const pct=b.earned>0?Math.min(100,(b.balance/b.earned)*100):0;
+    return `<tr>
+      <td style="font-weight:500">${m}</td>
+      <td class="mono" style="color:var(--accent)">+${b.earned} ชม.</td>
+      <td class="mono" style="color:var(--accent2)">${b.used} ชม.</td>
+      <td class="mono" style="font-size:16px;font-weight:600;color:${b.balance>0?'var(--green)':'var(--muted)'}">${b.balance} ชม.</td>
+      <td><div class="balance-bar"><div class="balance-fill" style="width:${pct}%"></div></div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAudit(){
+  const tbody=document.getElementById('auditBody');
+  if(!tbody) return;
+  const rows=[...db.transactions].reverse();
+  if(!rows.length){ tbody.innerHTML=`<tr><td colspan="7"><div class="empty">ไม่มีข้อมูล</div></td></tr>`; return; }
+  tbody.innerHTML=rows.map(t=>`
+    <tr>
+      <td class="mono" style="font-size:11px">${fmtDate(t.logdate)}</td>
+      <td style="font-weight:500">${t.username}</td>
+      <td>${t.kind==='earn'?`<span class="badge badge-earn">สะสม</span>`:`<span class="badge badge-use">ใช้</span>`}</td>
+      <td style="color:var(--muted);font-size:12px">${t.type}</td>
+      <td class="mono" style="font-size:12px">${fmtDate(t.workdate)}</td>
+      <td class="mono" style="color:${t.kind==='earn'?'var(--accent)':'var(--accent2)'}">${t.kind==='earn'?'+':'-'}${t.hours}</td>
+      <td style="color:var(--muted);font-size:12px">${t.note||'-'}</td>
+    </tr>
+  `).join('');
+}
+
+function renderDashboard(){
+  const b=getBalance(currentUser);
+  document.getElementById('myStats').innerHTML=`
+    <div class="stat-card"><div class="stat-label">คงเหลือ</div><div class="stat-value ok">${b.balance}</div><div class="stat-sub">ชั่วโมง</div></div>
+    <div class="stat-card"><div class="stat-label">สะสมรวม</div><div class="stat-value">${b.earned}</div><div class="stat-sub">ชั่วโมง</div></div>
+    <div class="stat-card"><div class="stat-label">ใช้ไปแล้ว</div><div class="stat-value warn">${b.used}</div><div class="stat-sub">ชั่วโมง</div></div>
+  `;
+  const recent=db.transactions.filter(t=>t.username===currentUser).slice(-6).reverse();
+  const tbody=document.getElementById('recentBody');
+  if(!recent.length){ tbody.innerHTML=`<tr><td colspan="5"><div class="empty">ยังไม่มีรายการ</div></td></tr>`; return; }
+  tbody.innerHTML=recent.map(t=>`
+    <tr>
+      <td class="mono" style="font-size:12px">${fmtDate(t.logdate)}</td>
+      <td class="mono" style="font-size:12px">${fmtDate(t.workdate)}</td>
+      <td>${t.kind==='earn'?`<span class="badge badge-earn">${t.type}</span>`:`<span class="badge badge-use">ใช้ชั่วโมง</span>`}</td>
+      <td class="mono" style="color:${t.kind==='earn'?'var(--accent)':'var(--accent2)'}">${t.kind==='earn'?'+':'-'}${t.hours}</td>
+      <td style="color:var(--muted);font-size:12px">${t.note||'-'}</td>
+    </tr>
+  `).join('');
+}
+
+function renderUseList(){
+  const rows=db.transactions.filter(t=>t.username===currentUser&&t.kind==='use').reverse();
+  const tbody=document.getElementById('useListBody');
+  if(!tbody) return;
+  if(!rows.length){ tbody.innerHTML=`<tr><td colspan="4"><div class="empty">ยังไม่มีการใช้ชั่วโมง</div></td></tr>`; return; }
+  tbody.innerHTML=rows.map(t=>`
+    <tr>
+      <td class="mono" style="font-size:12px">${fmtDate(t.logdate)}</td>
+      <td class="mono" style="font-size:12px">${fmtDate(t.workdate)}</td>
+      <td class="mono" style="color:var(--accent2)">-${t.hours}</td>
+      <td style="color:var(--muted);font-size:12px">${t.note||'-'}</td>
+    </tr>
+  `).join('');
+}
+
+function renderHistory(){
+  const rows=db.transactions.filter(t=>t.username===currentUser).reverse();
+  const tbody=document.getElementById('historyBody');
+  if(!tbody) return;
+  if(!rows.length){ tbody.innerHTML=`<tr><td colspan="5"><div class="empty">ยังไม่มีประวัติ</div></td></tr>`; return; }
+  tbody.innerHTML=rows.map(t=>`
+    <tr>
+      <td class="mono" style="font-size:12px">${fmtDate(t.logdate)}</td>
+      <td class="mono" style="font-size:12px">${fmtDate(t.workdate)}</td>
+      <td>${t.kind==='earn'?`<span class="badge badge-earn">${t.type}</span>`:`<span class="badge badge-use">ใช้ชั่วโมง</span>`}</td>
+      <td class="mono" style="color:${t.kind==='earn'?'var(--accent)':'var(--accent2)'}">${t.kind==='earn'?'+':'-'}${t.hours}</td>
+      <td style="color:var(--muted);font-size:12px">${t.note||'-'}</td>
+    </tr>
+  `).join('');
+}
+
+function renderBalanceHint(){
+  const el=document.getElementById('useBalanceHint');
+  if(!el) return;
+  const b=getBalance(currentUser);
+  el.innerHTML=`คงเหลือ: <span style="color:var(--accent);font-size:18px;font-weight:600">${fmtHours(b.balance)}</span> &nbsp;·&nbsp; สะสม ${fmtHours(b.earned)} &nbsp;·&nbsp; ใช้ไป ${fmtHours(b.used)}`;
+}
+
+// ===== ACTIONS =====
+function adminAddHours(){
+  const date  = document.getElementById('aEarnDate').value;
+  const hours = toDecimalHours(document.getElementById('aEarnHours').value, document.getElementById('aEarnMins').value);
+  const type  = document.getElementById('aEarnType').value;
+  const note  = document.getElementById('aEarnNote').value.trim();
+  const selected = getSelectedMembers();
+
+  if(!date||hours<=0){ toast('กรอกวันที่และเวลาด้วยนะ',true); return; }
+  if(!note){ toast('ใส่หมายเหตุด้วยนะ',true); return; }
+  if(!selected.length){ toast('เลือกสมาชิกอย่างน้อย 1 คน',true); return; }
+
+  // show password popup before saving
+  _pendingAdd = { date, hours, type, note, selected };
+  document.getElementById('adminPwdInput').value='';
+  document.getElementById('adminPwdErr').textContent='';
+  document.getElementById('adminPwdOverlay').style.display='flex';
+  setTimeout(()=>document.getElementById('adminPwdInput').focus(),100);
+}
+
+async function confirmAdminAdd(){
+  const val = document.getElementById('adminPwdInput').value;
+  if(val !== ADMIN_PWD_CURRENT){
+    document.getElementById('adminPwdErr').textContent='รหัสไม่ถูกต้อง ลองใหม่นะ';
+    document.getElementById('adminPwdInput').value='';
+    document.getElementById('adminPwdInput').focus();
+    return;
+  }
+  // correct — save
+  const {date,hours,type,note,selected} = _pendingAdd;
+  for(const m of selected){
+    await saveTransaction({username:m,kind:'earn',type,workdate:date,logdate:today(),hours,note});
+  }
+  document.getElementById('adminPwdOverlay').style.display='none';
+  document.getElementById('aEarnHours').value='';
+  document.getElementById('aEarnMins').value='0';
+  document.getElementById('aEarnNote').value='';
+  _pendingAdd = null;
+  toast(`+ ${fmtHours(hours)} → ${selected.join(', ')}`);
+  renderAll();
+}
+
+function closeAdminPwd(){
+  document.getElementById('adminPwdOverlay').style.display='none';
+  _pendingAdd = null;
+}
+
+let _pendingAdd = null;
+
+// pending use data
+let _pendingUse = null;
+
+function fmtDateThai(d){
+  if(!d) return '-';
+  const [y,m,day]=d.split('-');
+  const months=['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  return `${parseInt(day)} ${months[parseInt(m)]} ${parseInt(y)+543}`;
+}
+
+function nowThai(){
+  return new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit',day:'numeric',month:'short',year:'numeric'});
+}
+
+function receiptRow(key,val,valStyle=''){
+  return `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--border);font-size:12px;">
+    <span style="color:var(--muted)">${key}</span>
+    <span style="${valStyle}">${val}</span>
+  </div>`;
+}
+
+function submitUse(){
+  const date  = document.getElementById('useDate').value;
+  const hours = toDecimalHours(document.getElementById('useHours').value, document.getElementById('useMins').value);
+  const note  = document.getElementById('useNote').value.trim();
+  const b     = getBalance(currentUser);
+  if(!date||hours<=0){ toast('กรอกข้อมูลให้ครบด้วยนะ',true); return; }
+  if(!note){ toast('ใส่หมายเหตุด้วยนะ',true); return; }
+  if(hours>b.balance){ toast(`ชั่วโมงไม่พอ! คงเหลือแค่ ${b.balance} ชม.`,true); return; }
+
+  _pendingUse = { date, hours, note, before: b.balance, after: b.balance - hours };
+
+  // fill confirm modal
+  document.getElementById('cfmReceipt').innerHTML =
+    receiptRow('ชื่อ', currentUser) +
+    receiptRow('วันที่ต้องการใช้', fmtDateThai(date)) +
+    receiptRow('หมายเหตุ', note) +
+    receiptRow('ยอดก่อนหัก', b.balance + ' ชม.') +
+    `<div style="display:flex;justify-content:space-between;padding:10px 0 6px;border-top:1px solid var(--border);margin-top:6px;">
+      <span style="color:var(--muted);font-size:12px">หักออก</span>
+      <span style="font-size:20px;font-weight:700;color:var(--accent2)">-${fmtHours(hours)}</span>
+    </div>` +
+    `<div style="display:flex;justify-content:space-between;padding:4px 0;">
+      <span style="color:var(--muted);font-size:12px">คงเหลือหลังหัก</span>
+      <span style="font-size:20px;font-weight:700;color:var(--accent)">${_pendingUse.after} ชม.</span>
+    </div>`;
+
+  const ov = document.getElementById('confirmOverlay');
+  ov.style.display='flex';
+}
+
+function closeConfirm(){
+  document.getElementById('confirmOverlay').style.display='none';
+  _pendingUse = null;
+}
+
+async function confirmUse(){
+  if(!_pendingUse) return;
+  const {date,hours,note} = _pendingUse;
+
+  await saveTransaction({username:currentUser,kind:'use',type:'USE',workdate:date,logdate:today(),hours,note});
+
+  const newBalance = getBalance(currentUser).balance;
+
+  // fill success receipt
+  document.getElementById('srReceipt').innerHTML =
+    `<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:14px;text-align:center;border-bottom:1px solid var(--border);padding-bottom:10px;">Hour Bank — ใบเสร็จการใช้ชั่วโมง</div>` +
+    receiptRow('ชื่อ', currentUser, 'font-weight:600') +
+    receiptRow('เวลาบันทึก', nowThai()) +
+    receiptRow('วันที่ใช้', fmtDateThai(date)) +
+    receiptRow('หมายเหตุ', note) +
+    receiptRow('เวลาที่ใช้', '-'+fmtHours(hours), 'color:var(--accent2);font-weight:600') +
+    `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+      <span style="color:var(--muted);font-size:11px">ยอดคงเหลือ</span>
+      <span style="font-size:26px;font-weight:700;color:var(--accent)">${newBalance} ชม.</span>
+    </div>`;
+
+  document.getElementById('confirmOverlay').style.display='none';
+  document.getElementById('successOverlay').style.display='flex';
+
+  document.getElementById('useHours').value='';
+  document.getElementById('useMins').value='0';
+  document.getElementById('useNote').value='';
+  _pendingUse = null;
+  renderAll();
+}
+
+function closeSuccess(){
+  document.getElementById('successOverlay').style.display='none';
+}
+
+
+// ===== WELCOME SCREEN =====
+function showWelcome(){
+  currentUser = null;
+  document.getElementById('userSelect').value = '__placeholder__';
+  document.getElementById('mainContent').style.display = 'none';
+  document.getElementById('welcomeScreen').style.display = 'flex';
+}
+
+function selectMember(){
+  const val = document.getElementById('userSelect').value;
+  if(!val || val === '__placeholder__' || val === '__admin__') return;
+  currentUser = val;
+  document.getElementById('welcomeScreen').style.display = 'none';
+  document.getElementById('mainContent').style.display = 'block';
+  buildNav();
+  document.querySelector('nav button').click();
+}
+
+// ===== ADMIN LOGIN =====
+let ADMIN_PWD = '@#Aa09072541';
+// Load saved password if exists
+// pwd loaded in init()
+
+function tryLogin(){
+  const val = document.getElementById('adminPwd').value;
+  if(val === ADMIN_PWD_CURRENT){
+    document.getElementById('loginOverlay').style.display='none';
+    document.getElementById('adminPwd').value='';
+    document.getElementById('loginErr').textContent='';
+    document.getElementById('hintBox').style.display='none';
+    // switch to admin view (add hours page)
+    currentUser = '__admin__';
+    document.getElementById('userSelect').value='__admin__';
+    buildNav();
+    document.querySelector('nav button').click();
+    // Close any hint
+    document.getElementById('hintBox').style.display='none';
+  } else {
+    document.getElementById('loginErr').textContent='รหัสไม่ถูกต้อง ลองใหม่นะ';
+    document.getElementById('adminPwd').value='';
+    document.getElementById('adminPwd').focus();
+  }
+}
+
+function toggleHint(){
+  const box=document.getElementById('hintBox');
+  box.style.display = box.style.display==='none'?'block':'none';
+}
+
+// hide admin option from select if not logged in yet (cosmetic)
+// Login overlay starts visible, admin option stays but overlay blocks it
+
+// init
+// ===== ASYNC INIT =====
+// INIT — show welcome immediately, load data in background
+buildMemberBtns();
+showWelcome();
+// Load data async after UI shown
+(async () => {
+  try { await loadDB(); renderAll(); } catch(e){}
+  try { await loadMembers(); buildMemberBtns(); } catch(e){}
+  try {
+    const { data } = await supa.from('settings').select('value').eq('key','admin_pwd').maybeSingle();
+    if(data){ ADMIN_PWD_CURRENT = data.value; ADMIN_PWD = data.value; }
+  } catch(e){}
+  setTimeout(() => subscribeRealtime(), 1000);
+})();
+</script>
+
+<!-- ADMIN: จัดการสมาชิก -->
+<div class="page" id="page-admin-members">
+  <div class="form-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <p class="section-title" style="margin:0">เพิ่มสมาชิกใหม่</p>
+    </div>
+    <div class="form-row" style="align-items:flex-end;">
+      <div>
+        <label>ชื่อสมาชิก</label>
+        <input type="text" id="newMemberName" placeholder="เช่น Bam" onkeydown="if(event.key==='Enter')addMemberPrompt()">
+      </div>
+      <div>
+        <button class="btn btn-primary" onclick="addMemberPrompt()" style="width:100%">+ เพิ่มสมาชิก</button>
+      </div>
+    </div>
+  </div>
+  <p class="section-title">สมาชิกปัจจุบัน</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>ชื่อ</th><th>ยอดคงเหลือ</th><th>Action</th></tr></thead>
+      <tbody id="memberListBody"></tbody>
+    </table>
+  </div>
+</div>
+
+
+<!-- ADMIN PWD CONFIRM MODAL -->
+<div id="adminPwdOverlay" style="position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:700;display:none;align-items:center;justify-content:center;backdrop-filter:blur(6px);">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;width:min(360px,92vw);overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.6);">
+    <div style="background:var(--surface2);border-bottom:1px solid var(--border);padding:16px 20px;display:flex;align-items:center;gap:10px;">
+      <span style="font-size:18px">🔒</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;">ยืนยันตัวตน Admin</span>
+    </div>
+    <div style="padding:24px 20px;">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.6;">ใส่รหัส Admin เพื่อยืนยันการบันทึกชั่วโมง</p>
+      <input type="password" id="adminPwdInput" placeholder="••••••••••" maxlength="20"
+        style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:11px 14px;border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:16px;letter-spacing:.15em;text-align:center;margin-bottom:8px;transition:border-color .15s;"
+        onkeydown="if(event.key==='Enter')confirmAdminAdd()"
+        onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+      <div id="adminPwdErr" style="font-size:12px;color:var(--danger);min-height:18px;margin-bottom:14px;font-family:'IBM Plex Mono',monospace;text-align:center;"></div>
+      <div style="display:flex;gap:10px;">
+        <button onclick="closeAdminPwd()" style="flex:1;padding:11px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;">ยกเลิก</button>
+        <button onclick="confirmAdminAdd()" style="flex:1;padding:11px;background:var(--accent);color:#000;border:none;border-radius:8px;font-family:'IBM Plex Sans Thai',sans-serif;font-size:14px;font-weight:600;cursor:pointer;">ยืนยัน →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MEMBER ACTION PWD MODAL -->
+<div id="memberActionOverlay" style="position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:700;display:none;align-items:center;justify-content:center;backdrop-filter:blur(6px);">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;width:min(380px,92vw);overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.6);">
+    <div style="background:var(--surface2);border-bottom:1px solid var(--border);padding:16px 20px;display:flex;align-items:center;gap:10px;">
+      <span style="font-size:18px" id="memberActionIcon">🔒</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;" id="memberActionTitle">ยืนยันตัวตน Admin</span>
+    </div>
+    <div style="padding:24px 20px;">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.6;" id="memberActionDesc">ใส่รหัส Admin เพื่อดำเนินการ</p>
+      <input type="password" id="memberActionPwd" placeholder="••••••••••" maxlength="30"
+        style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:11px 14px;border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:16px;letter-spacing:.15em;text-align:center;margin-bottom:8px;"
+        onkeydown="if(event.key==='Enter')confirmMemberAction()"
+        onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+      <div id="memberActionErr" style="font-size:12px;color:var(--danger);min-height:18px;margin-bottom:14px;font-family:'IBM Plex Mono',monospace;text-align:center;"></div>
+      <div style="display:flex;gap:10px;">
+        <button onclick="closeMemberAction()" style="flex:1;padding:11px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;">ยกเลิก</button>
+        <button onclick="confirmMemberAction()" id="memberActionConfirmBtn" style="flex:1;padding:11px;background:var(--accent);color:#000;border:none;border-radius:8px;font-family:'IBM Plex Sans Thai',sans-serif;font-size:14px;font-weight:600;cursor:pointer;">ยืนยัน →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHANGE PASSWORD MODAL -->
+<div id="changePwdOverlay" style="position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:800;display:none;align-items:center;justify-content:center;backdrop-filter:blur(6px);">
+  <div style="background:var(--surface);border:1px solid var(--accent);border-radius:16px;width:min(380px,92vw);overflow:hidden;box-shadow:0 0 60px rgba(0,229,176,.1),0 32px 80px rgba(0,0,0,.6);">
+    <div style="background:rgba(0,229,176,.08);border-bottom:1px solid rgba(0,229,176,.2);padding:16px 20px;display:flex;align-items:center;gap:10px;">
+      <span style="font-size:18px">🔑</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--accent);letter-spacing:.06em;text-transform:uppercase;">เปลี่ยนรหัส Admin</span>
+    </div>
+    <div style="padding:24px 20px;">
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-family:'IBM Plex Mono',monospace;">รหัสปัจจุบัน</label>
+        <input type="password" id="cpOld" placeholder="••••••••••" maxlength="30"
+          style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:10px 14px;border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:14px;letter-spacing:.1em;"
+          onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-family:'IBM Plex Mono',monospace;">รหัสใหม่</label>
+        <input type="password" id="cpNew" placeholder="••••••••••" maxlength="30"
+          style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:10px 14px;border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:14px;letter-spacing:.1em;"
+          onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-family:'IBM Plex Mono',monospace;">ยืนยันรหัสใหม่</label>
+        <input type="password" id="cpConfirm" placeholder="••••••••••" maxlength="30"
+          style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:10px 14px;border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:14px;letter-spacing:.1em;"
+          onkeydown="if(event.key==='Enter')doChangePwd()"
+          onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+      </div>
+      <div id="cpErr" style="font-size:12px;color:var(--danger);min-height:18px;margin-bottom:14px;font-family:'IBM Plex Mono',monospace;text-align:center;"></div>
+      <div style="display:flex;gap:10px;">
+        <button onclick="closeChangePwd()" style="flex:1;padding:11px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;">ยกเลิก</button>
+        <button onclick="doChangePwd()" style="flex:1;padding:11px;background:var(--accent);color:#000;border:none;border-radius:8px;font-family:'IBM Plex Sans Thai',sans-serif;font-size:14px;font-weight:600;cursor:pointer;">บันทึก →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
